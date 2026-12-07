@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DOES FLOCK CU &mdash; Review Deletion Requests</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="p-4">
+<div class="container-fluid">
+
+  {% include "navbar.html" %}
+
+  <div class="row">
+    <div class="col-md-9">
+      <div class="card shadow-lg rounded-4 border-0 mb-4 mt-3">
+        <div class="card-body">
+          <h1 class="card-title fw-bold fs-3 mb-3">
+            {{ "All Deletion Requests" if show_all else "Pending Deletion Requests" }}
+          </h1>
+
+          <p class="card-text fs-6">
+            This page lists camera deletion requests filed by users, so an
+            admin can see all past requests, as well as confirm or overturn each one before the deletion is final. 
+            Use the toggle below to switch between all deletion requests and those pending admin review. 
+          </p>
+          <p class="card-text text-muted mb-3">
+            Accepting a request will finalize the camera's removal; rejecting one will
+            restore the camera and its agency links exactly as they were
+            before the request was filed. 
+          </p>
+
+          {% if show_all %}
+            <a href="/admin/review" class="btn btn-sm btn-outline-primary">Show pending only</a>
+          {% else %}
+            <a href="/admin/review?show=all" class="btn btn-sm btn-outline-primary">Show all requests</a>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if error %}
+        <div class="alert alert-danger">{{ error }}</div>
+      {% endif %}
+
+      {% if requests %}
+        <div class="table-responsive">
+        <table class="table table-striped align-middle">
+          <thead>
+            <tr>
+              <th>Deletion ID</th>
+              <th>Camera ID</th>
+              <th>Reason</th>
+              <th>Status</th>
+              <th>Requested At</th>
+              <th>Completed At</th>
+              <th>Decision</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in requests %}
+              <tr>
+                <td>{{ r.deletionID }}</td>
+                <td>{{ r.cameraID }}</td>
+                <td>{{ r.reason }}</td>
+                <td>
+                  {% if r.status == 'accepted' %}
+                    <span class="badge bg-secondary">accepted</span>
+                  {% elif r.status == 'rejected' %}
+                    <span class="badge bg-info text-dark">rejected</span>
+                  {% else %}
+                    <span class="badge bg-warning text-dark">pending</span>
+                  {% endif %}
+                </td>
+                <td>{{ r.requested_at }}</td>
+                <td>{{ r.completed_at or "" }}</td>
+                <td>
+                  {% if r.status == 'pending' %}
+                    <form method="post" action="/admin/review-decision" class="d-inline">
+                      <input type="hidden" name="deletion_id" value="{{ r.deletionID }}">
+                      <input type="hidden" name="decision" value="accepted">
+                      <input type="hidden" name="show_all" value="{{ 'all' if show_all else '' }}">
+                      <button type="submit" class="btn btn-sm btn-success">Accept</button>
+                    </form>
+                    <form method="post" action="/admin/review-decision" class="d-inline">
+                      <input type="hidden" name="deletion_id" value="{{ r.deletionID }}">
+                      <input type="hidden" name="decision" value="rejected">
+                      <input type="hidden" name="show_all" value="{{ 'all' if show_all else '' }}">
+                      <button type="submit" class="btn btn-sm btn-warning">Reject</button>
+                    </form>
+                  {% else %}
+                    <span class="text-muted">&mdash;</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        </div>
+      {% else %}
+        <p class="text-muted">No pending deletion requests.</p>
+      {% endif %}
+    </div>
+
+    <div class="col-md-3">
+      <div class="nav flex-column nav-pills bg-light rounded-4 p-3">
+        <a href="/admin/review" class="nav-link active">Pending Deletion Requests</a>
+        <a href="/admin/deleted-cameras" class="nav-link">Deleted Cameras</a>
+        <hr>
+        <a href="/admin/logout" class="nav-link text-danger">Log out</a>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# Environment / secrets
+config.py
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# OS junk
+.DS_Store
+Thumbs.db

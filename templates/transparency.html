@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DOES FLOCK CU &mdash; Transparency Report</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="p-4">
+  <div class="container-fluid py-4">
+
+    <!-- Navigation bar -->
+    {% include "navbar.html" %}
+
+    <div class="row">
+      <div class="col-md-9">
+        <div class="card shadow-lg rounded-4 border-0 mb-4 my-5">
+          <div class="card-body">
+            <h1 class="card-title fw-bold fs-3 mb-4">
+              TRANSPARENCY REPORT 
+            </h1>
+            <p class="card-text fs-6">
+              This section brings together a report on license plate search activity, as well as a few different views into how Flock
+          cameras and the community portal are used across participating
+          agencies: adoption of the portal, repeat searches on the same
+          plate, and officers whose search activity stands out relative to
+          their agency's average. Use the menu on the right to explore each
+          view.
+            </p>
+          </div>
+        </div>
+
+        <div class="card shadow-lg rounded-4 border-0 mb-4 my-5">
+          <div class="card-body">
+            <h1 class="card-title fw-bold fs-3 mb-4">
+              AGENCY PLATE SEARCH ACTIVITY 
+            </h1>
+            <p class="card-text fs-6">
+              This report summarizes license plate search activity for a chosen
+              agency over a date range you select. It shows the total number of
+              searches, the most common reasons officers gave for searching, and
+              how search volume varies day to day. You can optionally narrow the
+              results to a specific reason (e.g. searches related to a stolen
+              vehicle).
+            </p>
+            <p class="card-text text-muted mb-4">
+              Making this data visible helps the public understand how
+              surveillance tools are actually being used by their local
+              agencies -- how often, for what stated reasons, and by how many
+              officers -- rather than relying on assumptions about scope and
+              intent.
+            </p>
+
+            <form method="get" action="/transparency" class="row g-3 align-items-end">
+              <div class="col-md-4">
+                <label class="form-label" for="agency">Agency</label>
+                <select id="agency" name="agency" class="form-select">
+                  <option value="">Choose an agency&hellip;</option>
+                  {% for a in agencies %}
+                  <option value="{{ a.agencyID }}" {% if a.agencyID == agency %}selected{% endif %}>{{ a.name }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-2">
+                <label class="form-label" for="start">Start date</label>
+                <input type="date" id="start" name="start" value="{{ start }}" class="form-control">
+              </div>
+              <div class="col-md-2">
+                <label class="form-label" for="end">End date</label>
+                <input type="date" id="end" name="end" value="{{ end }}" class="form-control">
+              </div>
+              <div class="col-md-2">
+                <label class="form-label" for="reason">Reason (optional)</label>
+                <input type="text" id="reason" name="reason" value="{{ reason }}" class="form-control" placeholder="e.g. %stolen%">
+              </div>
+              <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">Generate</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        {% if error %}
+          <div class="alert alert-danger">{{ error }}</div>
+        {% endif %}
+
+        {% if message %}
+          <div class="alert alert-warning">{{ message }}</div>
+        {% endif %}
+
+        {% if summary %}
+          <div class="card shadow-lg rounded-4 border-0 mb-4 my-5">
+            <div class="card-body">
+              <h5 class="card-title mb-1">{{ summary.agencyName }}</h5>
+              <p class="card-text text-muted mb-2">
+                {{ summary.reportStart }} to {{ summary.reportEnd }}
+                {% if summary.reasonFilter %}&middot; reason filter: &ldquo;{{ summary.reasonFilter }}&rdquo;{% endif %}
+              </p>
+              <p class="card-text fs-5 mb-0"><strong>{{ summary.totalSearches }}</strong> total searches</p>
+            </div>
+          </div>
+
+          <h4>Search reasons (top 15)</h4>
+          <div class="table-responsive">
+          <table class="table table-striped mb-4">
+            <thead>
+              <tr><th>Reason</th><th>Searches</th><th>Officers</th><th>% of total</th></tr>
+            </thead>
+            <tbody>
+              {% for r in reason_dist %}
+              <tr>
+                <td>{% if r.searchReason is none or r.searchReason == "" %}<em class="text-muted">(missing / blank)</em>{% else %}{{ r.searchReason }}{% endif %}</td>
+                <td>{{ r.searchCount }}</td>
+                <td>{{ r.officerCount }}</td>
+                <td>{{ "%.2f"|format(r.percentOfSearches) }}%</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          </div>
+
+          <h4>Daily search volume</h4>
+          <div class="table-responsive">
+          <table class="table table-striped">
+            <thead>
+              <tr><th>Date</th><th>Searches</th><th>Active officers</th><th>Distinct cases</th></tr>
+            </thead>
+            <tbody>
+              {% for d in daily %}
+              <tr>
+                <td>{{ d.searchDate }}</td>
+                <td>{{ d.searchCount }}</td>
+                <td>{{ d.activeOfficerCount }}</td>
+                <td>{{ d.distinctCaseCount }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          </div>
+        {% elif ran and not message and not error %}
+          <p class="text-muted">No results.</p>
+        {% endif %}
+      </div>
+
+      <div class="col-md-3">
+        <div class="nav flex-column nav-pills bg-light rounded-4 p-3">
+          <a href="/transparency" class="nav-link active">Transparency Report</a>
+          <a href="/flock-portal-stats" class="nav-link">Portal Stats</a>
+          <a href="/repeat-searches" class="nav-link">Repeat Searches</a>
+          <a href="/leaderboard" class="nav-link">Leaderboard</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>

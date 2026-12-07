@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DOES FLOCK CU &mdash; Deleted Cameras</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="p-4">
+<div class="container-fluid">
+
+  {% include "navbar.html" %}
+
+  <div class="row">
+    <div class="col-md-9">
+      <div class="card shadow-lg rounded-4 border-0 mb-4 mt-3">
+        <div class="card-body">
+          <h1 class="card-title fw-bold fs-3 mb-3">Deleted Cameras</h1>
+
+          <p class="card-text fs-6">
+            This is the archive of cameras that have gone through the
+            deletion process, both those awaiting an admin decision and those that have already been 
+            confirmed removed. We use this record of deleted cameras to 
+            preserve an audit trail of what was removed, when, and why.
+          </p>
+        </div>
+      </div>
+
+      {% if error %}
+        <div class="alert alert-danger">{{ error }}</div>
+      {% endif %}
+
+      {% if cameras %}
+        <div class="table-responsive">
+        <table class="table table-striped">
+          <thead>
+            <tr>
+              <th>Camera ID</th>
+              <th>Lat</th>
+              <th>Lng</th>
+              <th>Surv Type</th>
+              <th>Zone</th>
+              <th>Camera Type</th>
+              <th>Reason</th>
+              <th>Status</th>
+              <th>Deleted At</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in cameras %}
+              <tr>
+                <td>{{ c.cameraID }}</td>
+                <td>{{ c.latitude }}</td>
+                <td>{{ c.longitude }}</td>
+                <td>{{ c.surv_type }}</td>
+                <td>{{ c.surv_zone }}</td>
+                <td>{{ c.camera_type }}</td>
+                <td>{{ c.deletion_reason }}</td>
+                <td>
+                  {% if c.status == 'accepted' %}
+                    <span class="badge bg-secondary">accepted</span>
+                  {% else %}
+                    <span class="badge bg-warning text-dark">pending</span>
+                  {% endif %}
+                </td>
+                <td>{{ c.deleted_at }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        </div>
+      {% else %}
+        <p class="text-muted">No deleted cameras on record.</p>
+      {% endif %}
+    </div>
+
+    <div class="col-md-3">
+      <div class="nav flex-column nav-pills bg-light rounded-4 p-3">
+        <a href="/admin/review" class="nav-link">Pending Deletion Requests</a>
+        <a href="/admin/deleted-cameras" class="nav-link active">Deleted Cameras</a>
+        <hr>
+        <a href="/admin/logout" class="nav-link text-danger">Log out</a>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

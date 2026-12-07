@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DOES FLOCK CU &mdash; Advanced Search</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="p-4">
+  <div class="container-fluid py-4">
+
+    <!-- Navigation bar -->
+    {% include "navbar.html" %}
+
+    <div class="card shadow-lg rounded-4 border-0 mb-4 my-5">
+      <div class="card-body">
+        <h1 class="card-title fw-bold fs-3">
+            ADVANCED SEARCH
+        </h1>
+
+        <p class="card-text fs-6">
+            Use this tool to search the database by <strong>license plate</strong>,
+            <strong>officer name</strong>, or <strong>camera-related information</strong>. You can
+            combine multiple filters to narrow results and explore recorded
+            license plate searches associated with available camera data.
+        </p>
+
+        <p class="text-muted small mb-4">
+            Search results are provided for informational purposes only and do not
+            indicate wrongdoing, criminal activity, or involvement in a crime.
+        </p>
+
+        <form method="GET" action="/search" class="row g-3 align-items-end">
+
+            <div class="col-md-3">
+                <label for="plate" class="form-label">
+                    License Plate
+                </label>
+
+                <input
+                    type="text"
+                    id="plate"
+                    name="plate"
+                    value="{{ plate }}"
+                    class="form-control"
+                    placeholder="e.g. ABC123"
+                >
+            </div>
+
+            <div class="col-md-3">
+                <label for="officer_name" class="form-label">
+                    Officer Name
+                </label>
+
+                <input
+                    type="text"
+                    id="officer_name"
+                    name="officer_name"
+                    value="{{ officer_name }}"
+                    class="form-control"
+                    placeholder="e.g. Smith"
+                >
+            </div>
+
+            <div class="col-md-2">
+                <label for="surv_type" class="form-label">
+                    Surveillance Type
+                </label>
+
+                <select
+                    id="surv_type"
+                    name="surv_type"
+                    class="form-select"
+                >
+                    <option value="">Any</option>
+
+                    {% for t in surv_types %}
+                    <option value="{{ t }}" {% if t == surv_type %}selected{% endif %}>
+                        {{ t }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <label for="surv_zone" class="form-label">
+                    Surveillance Zone
+                </label>
+
+                <select
+                    id="surv_zone"
+                    name="surv_zone"
+                    class="form-select"
+                >
+                    <option value="">Any</option>
+
+                    {% for z in surv_zones %}
+                    <option value="{{ z }}" {% if z == surv_zone %}selected{% endif %}>
+                        {{ z }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <button
+                    type="submit"
+                    class="btn btn-primary w-100"
+                >
+                    Search
+                </button>
+            </div>
+
+        </form>
+      </div>
+    </div>
+
+    {% if error %}
+      <div class="alert alert-danger">{{ error }}</div>
+    {% endif %}
+
+    {% if searched %}
+      {% if results %}
+        <div class="table-responsive">
+        <table class="table table-striped">
+          <thead>
+            <tr>
+              <th>Plate</th>
+              <th>Officer</th>
+              <th>Search Time</th>
+              <th>Reason</th>
+              <th>Case ID</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in results %}
+              <tr>
+                <td>{{ row.plate }}</td>
+                <td>{{ row.officerName }}</td>
+                <td>{{ row.searchtime }}</td>
+                <td>{{ row.reason }}</td>
+                <td>{{ row.caseID }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        </div>
+      {% else %}
+        <p class="text-muted">No results found for the given filters.</p>
+      {% endif %}
+    {% endif %}
+
+  </div>
+</body>
+</html>

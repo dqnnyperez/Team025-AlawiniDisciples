@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>Flock DB Demo &mdash; DOES FLOCK CU?</title>
+
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+    >
+
+    <style>
+        #map {
+            height: 80vh;
+            width: 100%;
+        }
+    </style>
+</head>
+
+<body class="p-4">
+    <div class="container-fluid">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h1 class="mb-0">Camera Map</h1>
+
+            <a
+                href="/"
+                class="btn btn-outline-secondary"
+            >
+                &larr; Back to search
+            </a>
+        </div>
+
+        <div id="map"></div>
+    </div>
+
+    <script>
+        async function initMap() {
+            const { Map } = await google.maps.importLibrary("maps");
+
+            const map = new Map(document.getElementById("map"), {
+                center: {
+                    lat: 40.1164,
+                    lng: -88.2434,
+                }, // Adjust to your data's region
+                zoom: 11,
+            });
+
+            const response = await fetch("/map-data");
+            const cameras = await response.json();
+
+            cameras.forEach((cam) => {
+                const marker = new google.maps.Marker({
+                    position: {
+                        lat: parseFloat(cam.latitude),
+                        lng: parseFloat(cam.longitude),
+                    },
+                    map: map,
+                    title: `Camera ${cam.cameraID}`,
+                });
+
+                const infoWindow = new google.maps.InfoWindow({
+                    content: `
+                        <strong>Camera ${cam.cameraID}</strong><br>
+                        Type: ${cam.camera_type || "n/a"}<br>
+                        Surveillance: ${cam.surv_type || "n/a"} (${cam.surv_zone || "n/a"})<br>
+                        Direction: ${cam.direction || "n/a"}
+                    `,
+                });
+
+                marker.addListener("click", () => {
+                    infoWindow.open(map, marker);
+                });
+            });
+        }
+    </script>
+
+    <script
+        async
+        src="https://maps.googleapis.com/maps/api/js?key={{ maps_api_key }}&callback=initMap&v=weekly"
+    ></script>
+</body>
+</html>

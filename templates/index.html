@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flock DB Demo</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    #map { height: 60vh; width: 100%; }
+  </style>
+</head>
+<body class="p-4">
+  <div class="container-fluid py-4">
+
+    <!-- Navigation bar -->
+    {% include "navbar.html" %}
+
+
+    <!-- Hero section -->
+    <div class="bg-dark text-white rounded-4 p-5 mb-4">
+        <h1 class="display-4 fw-bold">
+            DOES FLOCK CU?
+        </h1>
+
+        <p class="lead mb-0 fs-6">
+            Over the past several years, Flock Safety has installed over 100,000 AI-powered cameras across the 
+            United States, including over 100 cameras recently installed in Champaign. Although Flock cameras were 
+            initially introduced as a public safety tool, residents often have little visibility into how their data 
+            is collected and accessed. To help our fellow residents and students be more aware of how their data is 
+            being used, <strong><i>Does Flock CU</i></strong> compiles and presents <strong><i>already publicly available data</i></strong> about Flock camera 
+            infrastructure and law enforcement usage in Illinois. 
+        </p>
+    </div>
+
+    <!-- btw title and map -->
+    <div class="card shadow-lg rounded-4 border-0 mb-4 my-5">
+    <div class="card-body">
+        <h5 class="card-title fw-bold fs-3">FLOCK CAMERA MAP</h5>
+
+        <p class="card-text fs-6">
+            This map is powered by data from OpenStreetMap. Camera locations come
+            from volunteers and the OpenStreetMap community, not a private company
+            or government agency. If you would like to report a new camera, update
+            an existing camera, or delete a camera, please refer to the navigation
+            bar above.
+        </p>
+    </div>
+
+    <div class="card-header fw-bold">
+        Camera Locations
+    </div>
+
+    <div class="card-body p-0">
+        <div id="map"></div>
+    </div>
+</div>
+
+<div class="card shadow-lg rounded-4 border-0 mb-4 my-5">
+    <div class="card-body">
+        <h5 class="card-title fw-bold fs-3">LICENSE PLATE SEARCH</h5>
+
+        <p class="card-text fs-6">
+            Enter a license plate number to see whether it appears among the 367,634 license plate searches in our database.
+
+           <p class="text-muted small mb-4">
+            A matching search <b><i>should not be seen as evidence or indication of criminal activity</i></b>. License plate searches can be conducted for 
+            many reasons, and no warrant is required to perform a search. Beginning in December 2025, Flock also no longer 
+            requires all agencies to provide a reason for each search. 
+        </p> 
+
+        <form method="get" action="/" class="mb-3">
+            <div class="input-group">
+                <input
+                    type="text"
+                    name="q"
+                    value="{{ q|default('') }}"
+                    class="form-control"
+                    placeholder="Check your license plate"
+                >
+
+                <button class="btn btn-primary" type="submit">
+                    Search
+                </button>
+            </div>
+        </form>
+
+        {% if error %}
+            <div class="alert alert-danger">
+                {{ error }}
+            </div>
+        {% endif %}
+
+        {% if results %}
+            <div class="table-responsive">
+                <table class="table table-striped table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Plate</th>
+                            <th>Officer</th>
+                            <th>Search Time</th>
+                            <th>Reason</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for row in results %}
+                            <tr>
+                                <td>{{ row.plate }}</td>
+                                <td>{{ row.officerName }}</td>
+                                <td>{{ row.searchtime }}</td>
+                                <td>{{ row.reason }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        {% elif q %}
+            <p class="text-muted mb-0">
+                No searches found matching plate "{{ q }}".
+            </p>
+        {% endif %}
+    </div>
+</div>
+
+  <script>
+    async function initMap() {
+      const { Map } = await google.maps.importLibrary("maps");
+
+      const map = new Map(document.getElementById("map"), {
+        center: { lat: 40.1164, lng: -88.2434 },  // adjust to your data's region
+        zoom: 11,
+      });
+
+      const response = await fetch("/map-data");
+      const cameras = await response.json();
+
+      cameras.forEach((cam) => {
+        const marker = new google.maps.Marker({
+          position: { lat: parseFloat(cam.latitude), lng: parseFloat(cam.longitude) },
+          map: map,
+          title: `Camera ${cam.cameraID}`,
+        });
+
+        const infoWindow = new google.maps.InfoWindow({
+          content: `
+            <strong>Camera ${cam.cameraID}</strong><br>
+            Type: ${cam.camera_type || "n/a"}<br>
+            Surveillance: ${cam.surv_type || "n/a"} (${cam.surv_zone || "n/a"})<br>
+            Direction: ${cam.direction || "n/a"}
+          `,
+        });
+
+        marker.addListener("click", () => {
+          infoWindow.open(map, marker);
+        });
+      });
+    }
+  </script>
+  <script async
+    src="https://maps.googleapis.com/maps/api/js?key={{ maps_api_key }}&callback=initMap&v=weekly">
+  </script>
+</body>
+</html>

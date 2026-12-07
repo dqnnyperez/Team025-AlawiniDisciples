@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flock DB Demo &mdash; Camera Community Update</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="p-4">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+      <h1 class="mb-0">Camera Community Update</h1>
+      <div>
+        <a href="/" class="btn btn-outline-secondary me-2">Officer Search</a>
+        <a href="/search" class="btn btn-outline-secondary me-2">Search Explorer</a>
+        <a href="/leaderboard" class="btn btn-outline-secondary">Leaderboard</a>
+      </div>
+    </div>
+
+    <div class="alert alert-info">
+      Use this page to submit a new camera report or update an existing one. Camera ID must be numeric, and at least one of surveillance type or surveillance zone must be provided.
+    </div>
+
+    {% if error %}
+      <div class="alert alert-danger">{{ error }}</div>
+    {% endif %}
+
+    {% if message %}
+      <div class="alert alert-success">{{ message }}</div>
+    {% endif %}
+
+    <div class="row g-4 mb-4">
+      <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+          <div class="card-body">
+            <h2 class="h5 mb-3">Submit camera report</h2>
+            <form method="post" id="cameraSubmitForm" novalidate>
+              <input type="hidden" name="action" value="submit">
+              <div class="mb-3">
+                <label for="submit_camera_id" class="form-label">Camera ID</label>
+                <input type="number" min="1" step="1" id="submit_camera_id" name="camera_id" value="{{ camera_id }}" class="form-control" required>
+                <div class="form-text">Use a numeric identifier that is not already in the database.</div>
+              </div>
+              <div class="mb-3">
+                <label for="submit_surv_type" class="form-label">Surveillance Type</label>
+                <input type="text" id="submit_surv_type" name="surv_type" value="{{ surv_type }}" class="form-control" list="known_types" maxlength="60" placeholder="Optional">
+              </div>
+              <div class="mb-3">
+                <label for="submit_surv_zone" class="form-label">Surveillance Zone</label>
+                <input type="text" id="submit_surv_zone" name="surv_zone" value="{{ surv_zone }}" class="form-control" list="known_zones" maxlength="60" placeholder="Optional">
+              </div>
+              <button type="submit" class="btn btn-primary">Submit report</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+          <div class="card-body">
+            <h2 class="h5 mb-3">Update existing camera</h2>
+            <form method="post" id="cameraUpdateForm" novalidate>
+              <input type="hidden" name="action" value="update">
+              <div class="mb-3">
+                <label for="update_camera_id" class="form-label">Camera ID</label>
+                <select id="update_camera_id" name="camera_id" class="form-select" required>
+                  <option value="">Choose a camera</option>
+                  {% for row in cameras %}
+                    <option value="{{ row.cameraID }}" {% if row.cameraID|string == camera_id %}selected{% endif %}>
+                      {{ row.cameraID }}{% if row.surv_type or row.surv_zone %} - {{ row.surv_type or 'Unknown type' }} / {{ row.surv_zone or 'Unknown zone' }}{% endif %}
+                    </option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="mb-3">
+                <label for="update_surv_type" class="form-label">New Surveillance Type</label>
+                <input type="text" id="update_surv_type" name="surv_type" value="{{ surv_type }}" class="form-control" list="known_types" maxlength="60" placeholder="Leave blank to keep current value">
+              </div>
+              <div class="mb-3">
+                <label for="update_surv_zone" class="form-label">New Surveillance Zone</label>
+                <input type="text" id="update_surv_zone" name="surv_zone" value="{{ surv_zone }}" class="form-control" list="known_zones" maxlength="60" placeholder="Leave blank to keep current value">
+              </div>
+              <button type="submit" class="btn btn-outline-primary">Update camera</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <datalist id="known_types">
+      {% for t in surv_types %}
+        <option value="{{ t }}"></option>
+      {% endfor %}
+    </datalist>
+
+    <datalist id="known_zones">
+      {% for z in surv_zones %}
+        <option value="{{ z }}"></option>
+      {% endfor %}
+    </datalist>
+
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h5 mb-3">Recent cameras</h2>
+        <div class="table-responsive">
+          <table class="table table-striped align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Camera ID</th>
+                <th>Surveillance Type</th>
+                <th>Surveillance Zone</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in cameras %}
+                <tr>
+                  <td>{{ row.cameraID }}</td>
+                  <td>{{ row.surv_type or 'N/A' }}</td>
+                  <td>{{ row.surv_zone or 'N/A' }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function validateCameraForm(form, cameraIdSelector, survTypeSelector, survZoneSelector) {
+      const cameraId = form.querySelector(cameraIdSelector);
+      const survType = form.querySelector(survTypeSelector);
+      const survZone = form.querySelector(survZoneSelector);
+
+      if (!cameraId.value.trim()) {
+        cameraId.setCustomValidity('Camera ID is required.');
+        cameraId.reportValidity();
+        return false;
+      }
+      cameraId.setCustomValidity('');
+
+      if (!/^\d+$/.test(cameraId.value.trim())) {
+        cameraId.setCustomValidity('Camera ID must be numeric.');
+        cameraId.reportValidity();
+        return false;
+      }
+      cameraId.setCustomValidity('');
+
+      if (!survType.value.trim() && !survZone.value.trim()) {
+        survZone.setCustomValidity('Enter a surveillance type or surveillance zone.');
+        survZone.reportValidity();
+        return false;
+      }
+      survZone.setCustomValidity('');
+      return true;
+    }
+
+    document.getElementById('cameraSubmitForm').addEventListener('submit', function (event) {
+      if (!validateCameraForm(this, '#submit_camera_id', '#submit_surv_type', '#submit_surv_zone')) {
+        event.preventDefault();
+      }
+    });
+
+    document.getElementById('cameraUpdateForm').addEventListener('submit', function (event) {
+      if (!validateCameraForm(this, '#update_camera_id', '#update_surv_type', '#update_surv_zone')) {
+        event.preventDefault();
+      }
+    });
+  </script>
+</body>
+</html>
